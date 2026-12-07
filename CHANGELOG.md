@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.57.11
+
+- **`discovery.plate_has_feedback_leds(entry)`** says whether a wall plate has feedback LEDs, from the plate's entry in the button store: `True`, `False`, or `None` when its type does not say. A host that switches an output by pressing a key, so that the key's LED follows, gains nothing from a key on a plate without LEDs, and can now tell its user.
+- The answer comes from the names the PC-Link's product table gives the types: 05-061, 05-060-02, 05-064-02 and 05-078-02 are "with feedback LEDs"; 05-060, 05-064, 4*-078, 4*-082 and 4*-084 are plain bus push buttons. One install confirms a 05-060 as a plate without LEDs (Nikobus-HA, 2026-12-07). The 05-09x with IR receiver gives `None`: its name says nothing either way. Not checked on a plate of each type.
+
 ## 0.57.10
 
 - **The inputs of a PC-Logic at an odd address are found.** The addresses of a PC-Logic's six inputs are computed from the module's own address, and the computation dropped the address's lowest bit. For a module at an even address nothing changes; for one at an odd address every input was put eight below where the module sends, so a contact fired a press with no module behind it and the input's entities never reacted. Reported in Nikobus-HA #592 (2026-11-13) for a 05-201 at `8F71`: contacts on inputs 1 and 2 send `24778B` / `64778B` and `14778B` / `54778B`, where the store held `20778B` / `60778B` and `10778B` / `50778B`. The inputs are now at `647B89` to `647B8E`. One module, two of its six inputs captured; the other four follow from the same computation.

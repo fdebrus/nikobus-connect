@@ -400,6 +400,46 @@ def plate_key_position(entry: Any, key: str | None) -> str | None:
     return _PLATE_POSITIONS[count].get((key or "").strip().upper())
 
 
+#: Whether a wall plate has feedback LEDs, by device-type byte.
+#:
+#: From the names the PC-Link's product table gives the types: 05-061,
+#: 05-060-02, 05-064-02 and 05-078-02 are "with feedback LEDs"; 05-060,
+#: 05-064, 4*-078, 4*-082 and 4*-084 are plain bus push buttons. One
+#: install confirms a 05-060 as a plate without LEDs (Nikobus-HA,
+#: 2026-12-07). The 05-09x with IR receiver is left out: its name says
+#: nothing either way. Not checked on a plate of each type.
+_PLATE_FEEDBACK_LEDS: dict[str, bool] = {
+    "05": True,
+    "3F": True,
+    "40": True,
+    "41": True,
+    "04": False,
+    "06": False,
+    "10": False,
+    "11": False,
+    "12": False,
+}
+_PLATE_FEEDBACK_LEDS_BY_MODEL: dict[str, bool] = {
+    str(DEVICE_TYPES[device_type]["Model"]): leds for device_type, leds in _PLATE_FEEDBACK_LEDS.items()
+}
+
+
+def plate_has_feedback_leds(entry: Any) -> bool | None:
+    """Whether a wall plate has feedback LEDs: ``None`` when its type does not say.
+
+    ``entry`` is the plate's entry in the button store. A host that
+    switches an output by pressing a key, so that the key's LED follows,
+    gains nothing from a key on a plate without LEDs. ``None`` for what
+    is no wall plate, and for a type the product table is silent on.
+    """
+    if not isinstance(entry, dict):
+        return None
+    leds = _PLATE_FEEDBACK_LEDS.get(str(entry.get("device_type") or "").upper())
+    if leds is None:
+        leds = _PLATE_FEEDBACK_LEDS_BY_MODEL.get(str(entry.get("model") or "").strip())
+    return leds
+
+
 def _text_for_key(module_type: str, code: str, spec: _Mode, position: str | None) -> str:
     """The sentence for this key where the mode gives each key its own part, else the mode's."""
     by_position = _BY_KEY.get(module_type, {}).get(code)
