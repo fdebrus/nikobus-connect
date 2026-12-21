@@ -406,7 +406,7 @@ class NikobusCommandHandler:
         command_code = 0x12 if int(group) == 1 else 0x17
         command = make_pc_link_command(command_code, address)
         loop = asyncio.get_running_loop()
-        future = loop.create_future()
+        future: asyncio.Future[str] = loop.create_future()
         key = f"{address.upper()}_{group}"
         # Every caller waiting for this module group is listed here. A
         # second caller whose command the queue deduplicates (below) is

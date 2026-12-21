@@ -147,10 +147,11 @@ async def read_json_file(file_path: str) -> dict[str, Any] | None:
             return json.load(file)
 
     try:
-        return await asyncio.to_thread(_read, file_path)
+        data: dict[str, Any] | None = await asyncio.to_thread(_read, file_path)
     except Exception:
         _LOGGER.exception("Failed to read data from file %s", file_path)
         return None
+    return data
 
 
 def _normalize_address(address: Any) -> str:
