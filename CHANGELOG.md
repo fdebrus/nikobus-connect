@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.57.12
+
+- **A module whose address has `FF` as its high byte is inventoried.** The inventory dropped a record as "deleted or empty" when its address started with `FF`, on the strength of the addresses seen until then. A module's address is any sixteen-bit value: a compact dim controller 05-008-02 at `FFD9` was in the PC-Link's registry and never became a device (Nikobus-HA #598, 2026-12-21). Its record `…32 000000 D9FF 0000 05…` is built like that of the dimmer next to it, `…32 000000 07DD 0000 04…`: the same type, two zero bytes after the address, the next slot number. An empty slot in the same registry holds `FF` in every address byte.
+- A module record is now empty only when its address is `FFFF`. For a button record, whose address is 22 bits, the two paddings seen before are still dropped: a high byte of `FF`, and the low 20 bits all set.
+- One record on one install. That the module's links are then read and its outputs switch has not been seen yet.
+
 ## 0.57.11
 
 - **`discovery.plate_has_feedback_leds(entry)`** says whether a wall plate has feedback LEDs, from the plate's entry in the button store: `True`, `False`, or `None` when its type does not say. A host that switches an output by pressing a key, so that the key's LED follows, gains nothing from a key on a plate without LEDs, and can now tell its user.

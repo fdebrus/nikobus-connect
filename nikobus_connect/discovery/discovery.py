@@ -3813,11 +3813,17 @@ class NikobusDiscovery:
                 reverse_bus_order=True,
             )
 
-            # --- FIX: Skip deleted or uninitialized memory slots ---
-            # Real Nikobus device addresses have a non-FF high byte
-            # (observed range: 0x05-0xC9 across product families) and
-            # don't bottom out in all-FF filler. Two padding signatures
-            # seen in real PC-Link inventories:
+            # Skip deleted or uninitialized memory slots.
+            #
+            # A module's address is any 16-bit value, so only ``FFFF``,
+            # both bytes unset, is an empty module slot. A 05-008-02 at
+            # ``FFD9`` was dropped while the high byte alone was looked
+            # at (Nikobus-HA #598, 2026-12-21: its record is built like
+            # its neighbour's, two zero bytes and the slot's number
+            # after the address).
+            #
+            # A button's address is 22 bits. Two padding signatures were
+            # seen in real PC-Link inventories for button-form records:
             #   * high byte FF (``FFxxxx``) — empty slot, e.g. FF0CED
             #     (May 2026 log audit);
             #   * low 20 bits all set (``xFFFFF``) — the PC-Link returns
@@ -3827,11 +3833,11 @@ class NikobusDiscovery:
             #     four key forms share the FFFFF tail). Confirmed
             #     deterministic across two scans of the fdebrus install,
             #     June 2026 — not corruption, an empty inventory slot.
-            # Neither shape is a real device; both are filler.
-            if (
-                converted_address.startswith("FF")
-                or converted_address.endswith("FFFFF")
-            ):
+            if category == "Module":
+                empty = converted_address == "FFFF"
+            else:
+                empty = converted_address.startswith("FF") or converted_address.endswith("FFFFF")
+            if empty:
                 _LOGGER.debug(
                     "Skipped inventory record — deleted or empty address %s, type %s",
                     converted_address,
