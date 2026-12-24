@@ -3,7 +3,7 @@
 ## 0.57.13
 
 - **The inputs of a Modular Interface (05-206) are at the module's own address.** They were stored at `0x180000 + module address + input`, which is right for the one unit seen until now (`0548`, issue #485) and wrong for a 05-206 at `5278`: its inputs send from `19527x`, so a contact fired a press for an unknown address, the modules it drives were not read, and the links of its inputs were dropped by the link scan (Nikobus-HA #601, 2026-12-24).
-- The PC-Link's record of a 05-206 holds a third address byte after the two every module has, `19` for that unit and `00` in the records of its 15 other modules. The inventory keeps it and the inputs are the 24-bit address plus the input's number. Checked against that install: inputs 3, 4 and 5 captured on the bus, and link records for inputs 2 and 5 in two roller modules.
+- The PC-Link's record of a 05-206 holds a third address byte after the two every module has, `19` for that unit and `00` in the records of its 15 other modules. The inventory keeps it and the inputs are the 24-bit address plus the input's number. Checked against that install: inputs 2 to 6 captured on the bus (input 1 is not wired there), and link records for inputs 2 and 5 in two roller modules.
 - A record without the byte still gives `18`. The record of the `0548` unit was not seen, so that it holds `18` is unverified.
 - The inputs stored at the old addresses are replaced by the next inventory. **`discovery.store.moved_interface_inputs(buttons)`** lists them with their old and new addresses and bus frames, for a host that names entities by them.
 

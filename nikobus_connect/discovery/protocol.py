@@ -346,9 +346,9 @@ def derive_pc_logic_input_physicals(
       the slot. The PC-Link's record for the module holds a third
       address byte, ``address_high_byte``, above the two every module
       has (Nikobus-HA #601, 2026-12-24: unit ``5278``, record
-      ``78 52 19``; inputs 3, 4 and 5 send ``3792A6/7792A6``,
-      ``0F92A6/4F92A6`` and ``2F92A6/6F92A6``, which is ``19527B`` to
-      ``19527D``, and two roller modules hold link records for
+      ``78 52 19``; inputs 2 to 6 send ``1792A6/5792A6``,
+      ``3792A6/7792A6``, ``0F92A6/4F92A6``, ``2F92A6/6F92A6`` and
+      ``1F92A6/5F92A6``, which is ``19527A`` to ``19527E``, and two roller modules hold link records for
       ``19527A`` and ``19527D``). Without the byte, ``0x18`` is used:
       unit ``0548`` of issue #485 sends ``24A806/64A806`` and
       ``14A806/54A806`` from slots 1 and 2, which is ``180549`` and

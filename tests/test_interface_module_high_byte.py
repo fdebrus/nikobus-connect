@@ -1,7 +1,7 @@
 """A Modular Interface's inputs are sent from its 24-bit address.
 
 Nikobus-HA #601 (2026-12-24), a 05-206 at ``5278``: the PC-Link's
-record holds ``78 52 19``, inputs 3, 4 and 5 were captured on the bus,
+record holds ``78 52 19``, inputs 2 to 6 were captured on the bus,
 and two roller modules hold link records for ``19527A`` and ``19527D``.
 """
 
@@ -22,9 +22,11 @@ INTERFACE_5278 = "2E6F8404000000370000007852190022000000845A1E"
 INTERFACE_5278_NO_HIGH_BYTE = "2E6F8404000000370000007852000022000000845A1E"
 
 CAPTURED = {
+    2: {"1792A6", "5792A6"},
     3: {"3792A6", "7792A6"},
     4: {"0F92A6", "4F92A6"},
     5: {"2F92A6", "6F92A6"},
+    6: {"1F92A6", "5F92A6"},
 }
 
 

@@ -514,7 +514,7 @@ PC-Link's registry record of a 05-206 holds that byte right after the
 two address bytes, where the records of other modules hold `00`
 (Nikobus-HA #601, 2026-12-24: unit `5278`, record `78 52 19`, against
 `00` in the records of 15 other modules of that install). Its inputs
-3 to 5 were captured sending from `19527B` to `19527D`, and two roller
+2 to 6 were captured sending from `19527A` to `19527E`, and two roller
 modules hold link records for `19527A` and `19527D`.
 
 Unit `0548` of issue #485 sends from `180549` and `18054A`; its record
