@@ -315,10 +315,16 @@ def virtual_plate_address(physical: str) -> str:
     return convert_nikobus_address(f"{base:06X}")
 
 
+#: High address byte of a Modular Interface's inputs when the PC-Link's
+#: record gave none: what unit ``0548`` sends from (issue #485).
+INTERFACE_MODULE_DEFAULT_HIGH_BYTE = 0x18
+
+
 def derive_pc_logic_input_physicals(
     pc_logic_address: str,
     channel_count: int = 6,
     module_type: str = "pc_logic",
+    address_high_byte: int | None = None,
 ) -> list[str]:
     """Compute the physical addresses of an input module's inputs.
 
@@ -336,16 +342,19 @@ def derive_pc_logic_input_physicals(
       inputs 1 and 2 send ``24778B/64778B`` and ``14778B/54778B``).
       The address's lowest bit lands on bit 3, so an odd address has
       room for slots 1 to 7 only; the module has six inputs.
-    * ``interface_module`` (05-206): ``0x180000 + addr + slot``.
-      Derived and validated from issue #485's captures on unit
-      ``0548``: slot 1 emits ``24A806/64A806`` and slot 2 emits
-      ``14A806/54A806`` on the wire — both reproduced byte-for-byte
-      by this scheme through the standard conversion + key-offset
-      pipeline, while NO input to the pc_logic scheme can produce
-      them (verified by exhaustive search over all 2^16 module
-      addresses). The 0x18 high byte is the canonical choice among
-      the conversion's non-bijective preimages; the resulting wire
-      addresses are identical for any of them.
+    * ``interface_module`` (05-206): the module's 24-bit address plus
+      the slot. The PC-Link's record for the module holds a third
+      address byte, ``address_high_byte``, above the two every module
+      has (Nikobus-HA #601, 2026-12-24: unit ``5278``, record
+      ``78 52 19``; inputs 2 to 6 send ``1792A6/5792A6``,
+      ``3792A6/7792A6``, ``0F92A6/4F92A6``, ``2F92A6/6F92A6`` and
+      ``1F92A6/5F92A6``, which is ``19527A`` to ``19527E``, and two roller modules hold link records for
+      ``19527A`` and ``19527D``). Without the byte, ``0x18`` is used:
+      unit ``0548`` of issue #485 sends ``24A806/64A806`` and
+      ``14A806/54A806`` from slots 1 and 2, which is ``180549`` and
+      ``18054A``. That unit's record was not seen, so that it holds
+      ``18`` is unverified. Bit 16 of the address reaches the bus
+      frame, so the byte is not a free choice.
 
     Any other ``module_type`` falls back to the pc_logic scheme (the
     pre-0.34.0 behaviour for both types).
@@ -371,8 +380,11 @@ def derive_pc_logic_input_physicals(
         )
 
     if module_type == "interface_module":
+        high = address_high_byte or INTERFACE_MODULE_DEFAULT_HIGH_BYTE
+        if not (0 < high <= 0xFF):
+            raise ValueError(f"address high byte {high!r} is not one byte")
         return [
-            f"{0x180000 + addr + slot:06X}"
+            f"{((high << 16) + addr + slot) & 0xFFFFFF:06X}"
             for slot in range(1, channel_count + 1)
         ]
 

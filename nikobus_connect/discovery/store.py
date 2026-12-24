@@ -20,6 +20,7 @@ from typing import Any
 from ..nkb.parser import mode_code
 from ..rgb import rgb_key_role, rgb_mode_label
 from .mapping import DEVICE_TYPES
+from .protocol import convert_nikobus_address, derive_pc_logic_input_physicals
 
 #: An output record read from a PC-Link / PC-Logic register table rather
 #: than from an output module's own link table. A button whose every
@@ -645,6 +646,58 @@ def apply_rgb_links(
     return applied
 
 
+
+@dataclass(frozen=True)
+class MovedInput:
+    """A Modular Interface input now stored at another address."""
+
+    old_physical: str
+    new_physical: str
+    #: Bus frame of each key at the old address -> at the new one.
+    bus_addresses: dict[str, str]
+
+
+def moved_interface_inputs(buttons: Mapping[str, Any] | None) -> list[MovedInput]:
+    """The Modular Interface inputs whose address 0.57.13 changed.
+
+    Until then every input was stored at ``0x180000 + module + slot``;
+    a module whose own high address byte is another one has them
+    elsewhere since (Nikobus-HA #601). A host that names things by
+    these addresses moves them with this. Empty for an install whose
+    inputs did not move.
+    """
+    moved: list[MovedInput] = []
+    for physical, phys in (buttons or {}).items():
+        if not isinstance(phys, Mapping):
+            continue
+        if phys.get("pc_logic_parent_type") != "interface_module":
+            continue
+        parent = str(phys.get("pc_logic_parent_address") or "")
+        slot = phys.get("pc_logic_slot_index")
+        if not isinstance(slot, int) or slot < 1:
+            continue
+        try:
+            old = derive_pc_logic_input_physicals(
+                parent, slot, module_type="interface_module"
+            )[slot - 1]
+        except ValueError:
+            continue
+        new = str(physical).upper()
+        if old == new:
+            continue
+        old_frame = convert_nikobus_address(old)
+        new_frame = convert_nikobus_address(new)
+        frames: dict[str, str] = {}
+        for op in (phys.get("operation_points") or {}).values():
+            bus = str(op.get("bus_address") or "").upper() if isinstance(op, Mapping) else ""
+            if len(bus) != 6 or bus[1:] != new_frame[1:]:
+                continue
+            shift = (int(bus[0], 16) - int(new_frame[0], 16)) & 0xF
+            frames[f"{(int(old_frame[0], 16) + shift) & 0xF:X}{old_frame[1:]}"] = bus
+        moved.append(MovedInput(old, new, frames))
+    return moved
+
+
 __all__ = [
     "BUTTON_BACKED_SCENE_PATTERNS",
     "INPUT_ONLY_BUTTON_TYPES",
@@ -658,6 +711,7 @@ __all__ = [
     "STATUS_SYNTHESIZED_INPUT",
     "InventoryReconciliation",
     "MemberSet",
+    "MovedInput",
     "all_outputs_registry_sourced",
     "apply_rgb_links",
     "build_controlled_by_index",
@@ -673,6 +727,7 @@ __all__ = [
     "is_pure_roller_cf",
     "is_roller_member",
     "member_set_from_outputs",
+    "moved_interface_inputs",
     "reconcile_inventory",
     "steady_groups",
 ]

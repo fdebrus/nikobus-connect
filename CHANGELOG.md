@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.57.13
+
+- **The inputs of a Modular Interface (05-206) are at the module's own address.** They were stored at `0x180000 + module address + input`, which is right for the one unit seen until now (`0548`, issue #485) and wrong for a 05-206 at `5278`: its inputs send from `19527x`, so a contact fired a press for an unknown address, the modules it drives were not read, and the links of its inputs were dropped by the link scan (Nikobus-HA #601, 2026-12-24).
+- The PC-Link's record of a 05-206 holds a third address byte after the two every module has, `19` for that unit and `00` in the records of its 15 other modules. The inventory keeps it and the inputs are the 24-bit address plus the input's number. Checked against that install: inputs 2 to 6 captured on the bus (input 1 is not wired there), and link records for inputs 2 and 5 in two roller modules.
+- A record without the byte still gives `18`. The record of the `0548` unit was not seen, so that it holds `18` is unverified.
+- The inputs stored at the old addresses are replaced by the next inventory. **`discovery.store.moved_interface_inputs(buttons)`** lists them with their old and new addresses and bus frames, for a host that names entities by them.
+
 ## 0.57.12
 
 - **A module whose address has `FF` as its high byte is inventoried.** The inventory dropped a record as "deleted or empty" when its address started with `FF`, on the strength of the addresses seen until then. A module's address is any sixteen-bit value: a compact dim controller 05-008-02 at `FFD9` was in the PC-Link's registry and never became a device (Nikobus-HA #598, 2026-12-21). Its record `…32 000000 D9FF 0000 05…` is built like that of the dimmer next to it, `…32 000000 07DD 0000 04…`: the same type, two zero bytes after the address, the next slot number. An empty slot in the same registry holds `FF` in every address byte.

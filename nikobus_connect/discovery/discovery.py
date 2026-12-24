@@ -1805,7 +1805,10 @@ class NikobusDiscovery:
                 continue
             try:
                 input_physicals = derive_pc_logic_input_physicals(
-                    module_addr, channels_count, module_type=module_type
+                    module_addr,
+                    channels_count,
+                    module_type=module_type,
+                    address_high_byte=device.get("address_high_byte"),
                 )
             except ValueError as err:
                 _LOGGER.warning(
@@ -1822,7 +1825,9 @@ class NikobusDiscovery:
             # Purge stale synthesized entries for this module: stores
             # written before 0.34.0 hold interface_module inputs at
             # pc_logic-formula addresses (e.g. 602A41 for module 0548)
-            # that the hardware never emits — issue #485. Any stored
+            # that the hardware never emits — issue #485 — and stores
+            # written before 0.57.13 hold them under high byte 18
+            # whatever the module's own is (Nikobus-HA #601). Any stored
             # entry claiming this module as its input parent but not
             # matching the freshly derived set is such residue; drop it
             # so the corrected entries below replace it instead of
@@ -3903,6 +3908,19 @@ class NikobusDiscovery:
             if component_number is not None:
                 device_entry["component_number"] = component_number
 
+            # A Modular Interface's record holds a third address byte
+            # where every other module's holds 00: its inputs are sent
+            # from that 24-bit address plus the input's number
+            # (Nikobus-HA #601, 2026-12-24: the record of a 05-206 at
+            # ``5278`` holds ``78 52 19`` and its inputs send from
+            # ``19527x``; 15 other modules of that install hold 00).
+            if (
+                module_type == "interface_module"
+                and len(payload_bytes) > 13
+                and payload_bytes[13]
+            ):
+                device_entry["address_high_byte"] = payload_bytes[13]
+
             if category == "Button":
                 result.buttons.append(device_entry)
             else:
@@ -3917,6 +3935,14 @@ class NikobusDiscovery:
             # duplicate-discovery bug to anyone scanning the log.
             # Check membership BEFORE storing so the first sight wins.
             first_sight = converted_address not in self.discovered_devices
+            if not first_sight and "address_high_byte" not in device_entry:
+                # A later answer for the same module that carries no
+                # third address byte does not unlearn the one seen.
+                known = self.discovered_devices[converted_address].get(
+                    "address_high_byte"
+                )
+                if known and module_type == "interface_module":
+                    device_entry["address_high_byte"] = known
             self.discovered_devices[converted_address] = device_entry
 
             _LOGGER.debug(
